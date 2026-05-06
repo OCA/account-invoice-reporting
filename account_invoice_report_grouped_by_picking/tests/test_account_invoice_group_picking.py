@@ -373,3 +373,76 @@ class TestAccountInvoiceGroupPicking(TransactionCase):
         )
         # information about pickings is printed
         self.assertTrue(picking.name in tbody)
+
+    def test_account_invoice_group_picking_disabled(self):
+        self.sale.action_confirm()
+        self.sale.picking_ids[:1].action_confirm()
+        self.sale.picking_ids[:1].move_line_ids.write({"quantity": 1})
+        wiz_act = self.sale.picking_ids[:1].button_validate()
+        wiz = Form(
+            self.env[wiz_act["res_model"]].with_context(**wiz_act["context"])
+        ).save()
+        wiz.process()
+        invoice = self.sale._create_invoices()
+        invoice.journal_id.show_group_by_picking_report = False
+        groups = invoice.lines_grouped_by_picking()
+        self.assertEqual(len(groups), len(invoice.invoice_line_ids))
+        for group in groups:
+            self.assertFalse(group["picking"])
+        content = html.document_fromstring(
+            self.env["ir.actions.report"]._render_qweb_html(
+                "account.account_invoices", invoice.id
+            )[0]
+        )
+        tbody = content.xpath("//tbody[@class='invoice_tbody']")
+        tbody = [html.tostring(line, encoding="utf-8").strip() for line in tbody][
+            0
+        ].decode()
+        self.assertFalse(
+            content.xpath(
+                f"//tbody[@class='invoice_tbody']//strong/span[text()='{self.sale.name}']"
+            )
+        )
+        self.assertFalse(self.sale.invoice_ids.picking_ids[:1].name in tbody)
+
+    def _create_manual_invoice(self, lines):
+        """Create an invoice from (display_type, name, price) tuples"""
+        return self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.partner.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "display_type": display_type,
+                            "name": name,
+                            "sequence": sequence,
+                            **(
+                                {"quantity": 1, "price_unit": price, "tax_ids": False}
+                                if display_type == "product"
+                                else {}
+                            ),
+                        }
+                    )
+                    for sequence, (display_type, name, price) in enumerate(lines, 1)
+                ],
+            }
+        )
+
+    def _get_report_rows(self, invoice):
+        """Return the text of each row printed in the invoice lines table"""
+        content = html.document_fromstring(
+            self.env["ir.actions.report"]._render_qweb_html(
+                "account.account_invoices", invoice.id
+            )[0]
+        )
+        return [
+            " ".join(row.text_content().split())
+            for row in content.xpath("//tbody[@class='invoice_tbody']//tr")
+        ]
+
+    def test_report_enabled_without_pickings(self):
+        invoice = self._create_manual_invoice([("product", "Line A1", 10)])
+        rows = self._get_report_rows(invoice)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("Line A1", rows[0])

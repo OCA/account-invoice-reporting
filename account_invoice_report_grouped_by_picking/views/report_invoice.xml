@@ -14,6 +14,7 @@
         </xpath>
         <xpath expr="//tbody[hasclass('invoice_tbody')]" position="inside">
             <t t-set="subtotal" t-value="0.0" />
+            <t t-set="last_picking" t-value="None" />
         </xpath>
         <xpath expr="//t[contains(@t-foreach, 'lines')]" position="attributes">
             <attribute name="t-foreach">lines_grouped</attribute>
