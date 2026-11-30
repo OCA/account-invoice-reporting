@@ -156,8 +156,29 @@ class AccountMove(models.Model):
                 and picking_dict
             ):
                 remaining_qty = 0.0
+                rounding = line.product_id.uom_id.rounding or 0.01
                 for key in picking_dict:
                     picking_dict[key] = abs(picking_dict[key])
+                # The stock moves keep the delivered quantity, which can be
+                # higher than the refunded one when the refund line is
+                # partially reduced. Trim this line's picked quantities so
+                # the report prints the refunded quantity.
+                line_keys = [key for key in picking_dict if key[1] == line]
+                qty_to_trim = float_round(
+                    sum(picking_dict[key] for key in line_keys)
+                    - float_round(abs(line.quantity), precision_rounding=rounding),
+                    precision_rounding=rounding,
+                )
+                for key in line_keys:
+                    if qty_to_trim <= 0:
+                        break
+                    trimmed_qty = min(picking_dict[key], qty_to_trim)
+                    picking_dict[key] = float_round(
+                        picking_dict[key] - trimmed_qty, precision_rounding=rounding
+                    )
+                    qty_to_trim = float_round(
+                        qty_to_trim - trimmed_qty, precision_rounding=rounding
+                    )
             if remaining_qty:
                 self._process_section_note_lines_grouped(
                     previous_section, previous_note, lines_dict
