@@ -171,8 +171,18 @@ class TestAccountInvoiceGroupPicking(AccountTestInvoicingCommon):
         )
         reversal = move_reversal.refund_moves()
         refund_invoice = self.env["account.move"].browse(reversal["res_id"])
+        refunded_line = refund_invoice.invoice_line_ids.filtered(
+            lambda line: line.product_id == self.product
+        )
+        # A partial refund without returned goods must print the refunded qty,
+        # not the qty of the delivered stock move.
+        refunded_line.quantity = 0.5
         groups = refund_invoice.lines_grouped_by_picking()
         self.assertEqual(len(groups), 2)
+        self.assertAlmostEqual(
+            sum(g["quantity"] for g in groups if g["line"] == refunded_line),
+            refunded_line.quantity,
+        )
 
     @mute_logger("odoo.models.unlink")
     def test_account_invoice_group_picking_refund(self):
