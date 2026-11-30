@@ -155,6 +155,11 @@ class TestAccountInvoiceGroupPicking(AccountTestInvoicingCommon):
             self.env[wiz_act["res_model"]].with_context(**wiz_act["context"])
         ).save()
         wiz.process()
+        # Deliver the rest in a second picking
+        backorder = self.sale.picking_ids.filtered(lambda p: p.state != "done")
+        backorder.action_confirm()
+        backorder.move_line_ids.write({"quantity": 1})
+        backorder.button_validate()
         invoice = self.sale._create_invoices()
         invoice.action_post()
         # Refund invoice without return picking
@@ -171,8 +176,21 @@ class TestAccountInvoiceGroupPicking(AccountTestInvoicingCommon):
         )
         reversal = move_reversal.refund_moves()
         refund_invoice = self.env["account.move"].browse(reversal["res_id"])
+        refunded_line = refund_invoice.invoice_line_ids.filtered(
+            lambda line: line.product_id == self.product
+        )
+        # A partial refund without returned goods must print the refunded qty,
+        # not the qty of the delivered stock move.
+        refunded_line.quantity = 1
         groups = refund_invoice.lines_grouped_by_picking()
         self.assertEqual(len(groups), 2)
+        line_groups = [g for g in groups if g["line"] == refunded_line]
+        self.assertAlmostEqual(
+            sum(g["quantity"] for g in line_groups),
+            refunded_line.quantity,
+        )
+        # No picking left with nothing to print
+        self.assertFalse([g for g in line_groups if not g["quantity"]])
 
     @mute_logger("odoo.models.unlink")
     def test_account_invoice_group_picking_refund(self):
