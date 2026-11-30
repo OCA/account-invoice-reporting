@@ -149,8 +149,52 @@ class TestAccountInvoiceGroupPicking(SavepointCase):
         )
         reversal = move_reversal.reverse_moves()
         refund_invoice = self.env["account.move"].browse(reversal["res_id"])
+        refunded_line = refund_invoice.invoice_line_ids.filtered(
+            lambda line: line.product_id == self.product
+        )
         groups = refund_invoice.lines_grouped_by_picking()
         self.assertEqual(len(groups), 2)
+        self.assertAlmostEqual(
+            sum(g["quantity"] for g in groups if g["line"] == refunded_line),
+            abs(refunded_line.quantity),
+        )
+        # A partial refund without returned goods must print the refunded
+        # quantity, not the quantity of the delivered stock move.
+        refunded_line.with_context(check_move_validity=False).quantity = 0.5
+        groups = refund_invoice.lines_grouped_by_picking()
+        self.assertEqual(len(groups), 2)
+        self.assertAlmostEqual(
+            sum(g["quantity"] for g in groups if g["line"] == refunded_line),
+            abs(refunded_line.quantity),
+        )
+        # Section and note lines are kept, without picking and without qty.
+        section = refund_invoice.with_context(
+            check_move_validity=False
+        ).invoice_line_ids.create(
+            {
+                "display_type": "line_section",
+                "move_id": refund_invoice.id,
+                "name": "Test section",
+                "sequence": 100,
+            }
+        )
+        note = refund_invoice.with_context(
+            check_move_validity=False
+        ).invoice_line_ids.create(
+            {
+                "display_type": "line_note",
+                "move_id": refund_invoice.id,
+                "name": "Test note",
+                "sequence": 110,
+            }
+        )
+        groups = refund_invoice.lines_grouped_by_picking()
+        section_notes = [g for g in groups if g["line"] in (section | note)]
+        self.assertEqual(len(section_notes), 2)
+        for group in section_notes:
+            self.assertFalse(group["picking"])
+            self.assertTrue(group["is_last_section_notes"])
+            self.assertEqual(group["qty"], 0.0)
 
     def test_account_invoice_group_picking_refund(self):
         # confirm quotation
