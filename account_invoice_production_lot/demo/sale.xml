@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="location_opening" model="stock.location">
         <field name="name">opening</field>
@@ -7,8 +7,8 @@
     <record id="product_icecream_b" model="product.product">
         <field name="name">Ice Cream B</field>
         <field name="property_stock_inventory" ref="location_opening" />
-        <field name="standard_price">70.0</field>
-        <field name="list_price">100.0</field>
+        <field name="standard_price" eval="70.0" />
+        <field name="list_price" eval="100.0" />
         <field name="type">consu</field>
         <field name="cost_method">average</field>
         <field name="valuation">real_time</field>
@@ -41,9 +41,9 @@
         <field name="order_id" ref="sale_order_0" />
         <field name="name">Ice Cream B</field>
         <field name="product_id" ref="product_icecream_b" />
-        <field name="product_uom_qty">1.0</field>
+        <field name="product_uom_qty" eval="1.0" />
         <field name="product_uom" ref="uom.product_uom_unit" />
-        <field name="price_unit">100.00</field>
+        <field name="price_unit" eval="100.00" />
     </record>
     <record id="sale_order_1" model="sale.order">
         <field name="partner_id" ref="base.res_partner_4" />
@@ -59,9 +59,9 @@
         <field name="order_id" ref="sale_order_1" />
         <field name="name">Ice Cream B</field>
         <field name="product_id" ref="product_icecream_b" />
-        <field name="product_uom_qty">2.0</field>
+        <field name="product_uom_qty" eval="2.0" />
         <field name="product_uom" ref="uom.product_uom_unit" />
-        <field name="price_unit">100.00</field>
+        <field name="price_unit" eval="100.00" />
     </record>
     <record id="sale_order_2" model="sale.order">
         <field name="partner_id" ref="base.res_partner_4" />
@@ -77,8 +77,8 @@
         <field name="order_id" ref="sale_order_2" />
         <field name="name">Ice Cream B</field>
         <field name="product_id" ref="product_icecream_b" />
-        <field name="product_uom_qty">1.0</field>
+        <field name="product_uom_qty" eval="1.0" />
         <field name="product_uom" ref="uom.product_uom_unit" />
-        <field name="price_unit">100.00</field>
+        <field name="price_unit" eval="100.00" />
     </record>
 </odoo>
