@@ -9,9 +9,6 @@
                 t-value="bool(list(filter(lambda l: l['picking'], lines_grouped)))"
             />
         </xpath>
-        <xpath expr="//t[contains(@t-foreach, 'lines')]/t[3]" position="attributes">
-            <attribute name="t-if">False</attribute>
-        </xpath>
         <xpath expr="//tbody[hasclass('invoice_tbody')]" position="inside">
             <t t-set="subtotal" t-value="0.0" />
             <t t-set="last_picking" t-value="None" />
