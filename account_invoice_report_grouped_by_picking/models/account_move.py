@@ -66,7 +66,7 @@ class AccountMove(models.Model):
                     "line": line,
                     "quantity": line.quantity,
                 }
-                for line in self.invoice_line_ids
+                for line in self._get_grouped_by_picking_sorted_lines()
             ]
         picking_dict = {}
         lines_dict = {}
