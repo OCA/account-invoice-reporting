@@ -14,7 +14,11 @@
     "license": "AGPL-3",
     "category": "Accounting & Finance",
     "depends": ["account", "sale_stock_picking_invoice_link", "sale_management"],
-    "data": ["views/account_move_views.xml", "report/report_invoice.xml"],
+    "data": [
+        "views/account_move_views.xml",
+        "views/res_config_settings_views.xml",
+        "report/report_invoice.xml",
+    ],
     "demo": ["demo/sale.xml"],
     "installable": True,
 }

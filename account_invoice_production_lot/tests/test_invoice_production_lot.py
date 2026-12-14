@@ -5,6 +5,8 @@
 # Copyright 2020 Tecnativa - João Marques
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
+from lxml import html
+
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
 
@@ -195,3 +197,25 @@ class TestProdLot(TransactionCase):
         self.assertEqual(
             line.lots_grouped_by_quantity(picking=backorder), {"Lot 2": 2.0}
         )
+
+    def test_04_report_lots_in_column(self):
+        self.env.company.invoice_lot_display = "column"
+        self.qty_on_hand(self.product, 2, self.lot1)
+        self.qty_on_hand(self.product, 2, self.lot2)
+        self.qty_on_hand(self.product2, 1, self.serial)
+        self.sale.action_confirm()
+        self.sale.picking_ids.button_validate()
+        invoice = self.sale._create_invoices()
+        invoice.action_post()
+        content = self.env["ir.actions.report"]._render_qweb_html(
+            "account.account_invoices", invoice.ids
+        )[0]
+        document = html.fromstring(content)
+        self.assertEqual(len(document.xpath("//th[@name='th_lot']")), 1)
+        self.assertFalse(document.xpath("//div[@name='account_invoice_line_lot']"))
+        cells = {
+            " ".join(cell.text_content().split())
+            for cell in document.xpath("//td[@name='td_lot']")
+        }
+        # Quantities only when the line has several lots, none for serials
+        self.assertEqual(cells, {"Lot 1 (2.00) Lot 2 (2.00)", "Serial 1"})

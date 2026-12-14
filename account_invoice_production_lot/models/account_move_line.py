@@ -32,6 +32,20 @@ class AccountMoveLine(models.Model):
             )
         return stock_move_lines
 
+    def _get_lot_values(self, picking=None):
+        """Delivered lots of the invoice line, sorted by name, with the
+        delivered quantity of each one, for the invoice report."""
+        lot_values = {}
+        for sml in self._get_lot_stock_move_lines(picking=picking):
+            if not sml.lot_id:
+                continue
+            values = lot_values.setdefault(
+                sml.lot_id,
+                {"lot": sml.lot_id, "name": sml.lot_id.name, "quantity": 0.0},
+            )
+            values["quantity"] += sml.quantity
+        return sorted(lot_values.values(), key=lambda values: values["name"])
+
     def lots_grouped_by_quantity(self, picking=None):
         lot_dict = defaultdict(float)
         for sml in self._get_lot_stock_move_lines(picking=picking):
