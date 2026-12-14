@@ -441,8 +441,73 @@ class TestAccountInvoiceGroupPicking(TransactionCase):
             for row in content.xpath("//tbody[@class='invoice_tbody']//tr")
         ]
 
+    def test_report_disabled_section_subtotals(self):
+        invoice = self._create_manual_invoice(
+            [
+                ("line_section", "Section A", 0),
+                ("product", "Line A1", 10),
+                ("product", "Line A2", 20),
+                ("line_section", "Section B", 0),
+                ("product", "Line B1", 40),
+            ]
+        )
+        invoice.journal_id.show_group_by_picking_report = False
+        rows = self._get_report_rows(invoice)
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows[0], "Section A")
+        self.assertIn("Subtotal", rows[3])
+        self.assertIn("30.00", rows[3])
+        self.assertEqual(rows[4], "Section B")
+        self.assertIn("Subtotal", rows[6])
+        self.assertIn("40.00", rows[6])
+
     def test_report_enabled_without_pickings(self):
         invoice = self._create_manual_invoice([("product", "Line A1", 10)])
         rows = self._get_report_rows(invoice)
         self.assertEqual(len(rows), 1)
         self.assertIn("Line A1", rows[0])
+
+    def test_report_enabled_trailing_notes_subtotal(self):
+        self.sale.action_confirm()
+        picking = self.sale.picking_ids[:1]
+        picking.move_ids.write({"quantity": 2, "picked": True})
+        picking.button_validate()
+        invoice = self.sale._create_invoices()
+        sequence = max(invoice.invoice_line_ids.mapped("sequence"))
+        invoice.write(
+            {
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Manual line",
+                            "quantity": 1,
+                            "price_unit": 10,
+                            "tax_ids": False,
+                            "sequence": sequence + 1,
+                        }
+                    ),
+                    Command.create(
+                        {
+                            "display_type": "line_note",
+                            "name": "Note 1",
+                            "sequence": sequence + 2,
+                        }
+                    ),
+                    Command.create(
+                        {
+                            "display_type": "line_note",
+                            "name": "Note 2",
+                            "sequence": sequence + 3,
+                        }
+                    ),
+                ]
+            }
+        )
+        rows = self._get_report_rows(invoice)
+        # The subtotal is printed only once, after the last trailing note
+        note_index = rows.index("Note 1")
+        self.assertIn("Manual line", rows[note_index - 1])
+        self.assertEqual(rows[note_index + 1], "Note 2")
+        self.assertIn("Subtotal", rows[note_index + 2])
+        self.assertIn("10.00", rows[note_index + 2])
+        self.assertEqual(len([r for r in rows if "Subtotal" in r]), 2)
