@@ -163,3 +163,35 @@ class TestProdLot(TransactionCase):
         # check if both quantities are displayed in lots_grouped_by_quantity()
         self.assertEqual(1.0, line.lots_grouped_by_quantity()["Lot 1"])
         self.assertNotEqual(2.0, line.lots_grouped_by_quantity()["Lot 2"])
+
+    def test_03_invoice_two_pickings_lots_by_picking(self):
+        """An invoice line delivered in two pickings gives the lots of each
+        picking apart, as the invoice report grouped by picking needs."""
+        self.qty_on_hand(self.product, 2, self.lot1)
+        self.qty_on_hand(self.product, 2, self.lot2)
+        self.sale.order_line.filtered(
+            lambda line: line.product_id == self.product2
+        ).unlink()
+        self.sale.action_confirm()
+        picking = self.sale.picking_ids
+        picking.action_assign()
+        # deliver the first lot only and leave the rest in a backorder
+        picking.move_ids.move_line_ids.filtered(
+            lambda sml: sml.lot_id == self.lot2
+        ).unlink()
+        backorder_wizard_dict = picking.button_validate()
+        Form(
+            self.env[backorder_wizard_dict["res_model"]].with_context(
+                **backorder_wizard_dict["context"]
+            )
+        ).save().process()
+        backorder = self.sale.picking_ids - picking
+        backorder.action_assign()
+        backorder.button_validate()
+        invoice = self.sale._create_invoices()
+        line = invoice.invoice_line_ids
+        self.assertEqual(line.quantity, 4)
+        self.assertEqual(line.lots_grouped_by_quantity(picking=picking), {"Lot 1": 2.0})
+        self.assertEqual(
+            line.lots_grouped_by_quantity(picking=backorder), {"Lot 2": 2.0}
+        )
