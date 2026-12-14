@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Tecnativa - Sergio Teruel
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <template
+        id="invoice_line_lot"
+        inherit_id="account_invoice_production_lot.invoice_line_lot"
+    >
+        <xpath expr="//span[@name='lot_name']" position="after">
+            <span
+                name="lot_expiration_date"
+                t-if="lot_value['lot'].expiration_date"
+                t-out="lot_value['lot'].expiration_date"
+                t-options="{'widget': 'date'}"
+            />
+        </xpath>
+    </template>
+    <template
+        id="account_invoice_production_lot_report"
+        inherit_id="account_invoice_production_lot.account_invoice_production_lot_report"
+        priority="99"
+    >
+        <xpath expr="//th[@name='th_lot']/span" position="replace">
+            <span>Lot/Exp. Date</span>
+        </xpath>
+    </template>
+</odoo>
