@@ -4,11 +4,15 @@
         <xpath expr="//t[contains(@t-set, 'o')]" position="after">
             <t t-set="lines_grouped" t-value="o.lines_grouped_by_picking()" />
         </xpath>
+        <!-- Show Odoo section subtotals only when not grouping by picking -->
         <xpath expr="//t[contains(@t-foreach, 'lines')]/t[3]" position="attributes">
-            <attribute name="t-if">False</attribute>
+            <attribute
+                name="t-if"
+            >not o.journal_id.show_group_by_picking_report and current_section and (line_last or lines[line_index+1].display_type == 'line_section')</attribute>
         </xpath>
         <xpath expr="//tbody[hasclass('invoice_tbody')]" position="inside">
             <t t-set="subtotal" t-value="0.0" />
+            <t t-set="last_picking" t-value="None" />
         </xpath>
         <xpath expr="//t[contains(@t-foreach, 'lines')]" position="attributes">
             <attribute name="t-foreach">lines_grouped</attribute>
@@ -30,10 +34,13 @@
                 t-set="next_picking"
                 t-value="[lines_grouped[i + 1]['picking'] for i, x in enumerate(lines_grouped) if x == lines_group and i &lt; len(lines_grouped) - 1] or [False]"
             />
-            <!-- Avoid to show original subtotal -->
-            <t t-set="line_last" t-value="False" />
-            <t t-set="line_index" t-value="0" />
-            <t t-if="picking != last_picking">
+            <!-- Variables used by Odoo section subtotals -->
+            <t t-set="line_last" t-value="lines_group_last" />
+            <t t-set="line_index" t-value="lines_group_index" />
+
+            <t
+                t-if="o.journal_id.show_group_by_picking_report and picking != last_picking"
+            >
                 <t t-set="last_picking" t-value="picking" />
                 <tr t-if="picking">
                     <td colspan="10">
@@ -111,8 +118,10 @@
             expr="//t[@t-foreach='lines_grouped']//td[hasclass('o_price_total')]"
             position="after"
         >
-            <tr t-if="picking != next_picking[0]">
-                <td colspan="10" class="text-right">
+            <tr
+                t-if="o.journal_id.show_group_by_picking_report and picking != next_picking[0]"
+            >
+                <td colspan="10" class="text-end">
                     <strong>Subtotal: </strong>
                     <strong
                         t-esc="subtotal"
@@ -127,7 +136,7 @@
             <tr
                 t-if="lines_group.get('is_last_section_notes') and (not next_line or not next_line[0].get('is_last_section_notes')) and subtotal"
             >
-                <td colspan="10" class="text-right">
+                <td colspan="10" class="text-end">
                     <strong>Subtotal: </strong>
                     <strong
                         t-esc="subtotal"
