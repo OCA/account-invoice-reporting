@@ -4,6 +4,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from odoo import Command
 from odoo.tests import tagged
+from odoo.tools.safe_eval import safe_eval
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -71,3 +72,34 @@ class TestAccountInvoiceReport(AccountTestInvoicingCommon):
         new_invoice._compute_comment_template_ids()
         self.assertTrue(self.after_comment in new_invoice.comment_template_ids)
         self.assertTrue(self.before_comment in new_invoice.comment_template_ids)
+
+    def test_menu_comment_template(self):
+        menu = self.env.ref(
+            "account_comment_template.menu_base_comment_template_invoice"
+        )
+        action = menu.action
+        self.assertEqual(action.res_model, "base.comment.template")
+        user = self.env["res.users"].create(
+            {
+                "name": "Comment Manager",
+                "login": "comment_manager",
+                "company_id": self.env.company.id,
+                "company_ids": [Command.set(self.env.company.ids)],
+                "group_ids": [
+                    Command.set(self.env.ref("account.group_account_manager").ids)
+                ],
+            }
+        )
+        self.assertIn(
+            menu.id, self.env["ir.ui.menu"].with_user(user)._visible_menu_ids()
+        )
+        model = (
+            self.env[action.res_model]
+            .with_user(user)
+            .with_context(**safe_eval(action.context or "{}"))
+        )
+        views = model.get_views(action.views + [(False, "search")])
+        self.assertEqual(set(views["views"]), {"list", "form", "search"})
+        records = model.search(safe_eval(action.domain or "[]"))
+        self.assertIn(self.before_comment, records)
+        self.assertIn(self.after_comment, records)
