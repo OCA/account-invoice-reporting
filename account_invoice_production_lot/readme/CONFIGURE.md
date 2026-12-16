@@ -7,3 +7,7 @@
   **Invoicing Policy** set to **Delivered quantities** (in the
   General Information tab) **Invoicing Policy** set to
   **Delivered quantities** (in the Sales tab)
+- Go to **Invoicing \> Configuration \> Settings \> Customer Invoices**
+  and choose in **Lots on Invoices** whether the invoice report prints the
+  lots of each line below its description (default) or in a column of
+  their own, which takes less room on invoices with many lines.

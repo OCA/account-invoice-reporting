@@ -5,6 +5,8 @@
 # Copyright 2020 Tecnativa - João Marques
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
+from lxml import html
+
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase, tagged
 
@@ -163,3 +165,57 @@ class TestProdLot(TransactionCase):
         # check if both quantities are displayed in lots_grouped_by_quantity()
         self.assertEqual(1.0, line.lots_grouped_by_quantity()["Lot 1"])
         self.assertNotEqual(2.0, line.lots_grouped_by_quantity()["Lot 2"])
+
+    def test_03_invoice_two_pickings_lots_by_picking(self):
+        """An invoice line delivered in two pickings gives the lots of each
+        picking apart, as the invoice report grouped by picking needs."""
+        self.qty_on_hand(self.product, 2, self.lot1)
+        self.qty_on_hand(self.product, 2, self.lot2)
+        self.sale.order_line.filtered(
+            lambda line: line.product_id == self.product2
+        ).unlink()
+        self.sale.action_confirm()
+        picking = self.sale.picking_ids
+        picking.action_assign()
+        # deliver the first lot only and leave the rest in a backorder
+        picking.move_ids.move_line_ids.filtered(
+            lambda sml: sml.lot_id == self.lot2
+        ).unlink()
+        backorder_wizard_dict = picking.button_validate()
+        Form(
+            self.env[backorder_wizard_dict["res_model"]].with_context(
+                **backorder_wizard_dict["context"]
+            )
+        ).save().process()
+        backorder = self.sale.picking_ids - picking
+        backorder.action_assign()
+        backorder.button_validate()
+        invoice = self.sale._create_invoices()
+        line = invoice.invoice_line_ids
+        self.assertEqual(line.quantity, 4)
+        self.assertEqual(line.lots_grouped_by_quantity(picking=picking), {"Lot 1": 2.0})
+        self.assertEqual(
+            line.lots_grouped_by_quantity(picking=backorder), {"Lot 2": 2.0}
+        )
+
+    def test_04_report_lots_in_column(self):
+        self.env.company.invoice_lot_display = "column"
+        self.qty_on_hand(self.product, 2, self.lot1)
+        self.qty_on_hand(self.product, 2, self.lot2)
+        self.qty_on_hand(self.product2, 1, self.serial)
+        self.sale.action_confirm()
+        self.sale.picking_ids.button_validate()
+        invoice = self.sale._create_invoices()
+        invoice.action_post()
+        content = self.env["ir.actions.report"]._render_qweb_html(
+            "account.account_invoices", invoice.ids
+        )[0]
+        document = html.fromstring(content)
+        self.assertEqual(len(document.xpath("//th[@name='th_lot']")), 1)
+        self.assertFalse(document.xpath("//div[@name='account_invoice_line_lot']"))
+        cells = {
+            " ".join(cell.text_content().split())
+            for cell in document.xpath("//td[@name='td_lot']")
+        }
+        # Quantities only when the line has several lots, none for serials
+        self.assertEqual(cells, {"Lot 1 (2.00) Lot 2 (2.00)", "Serial 1"})
