@@ -425,7 +425,8 @@ class TestAccountInvoiceGroupPicking(TransactionCase):
         self.assertFalse(self.sale.invoice_ids.picking_ids[:1].name in tbody)
 
     def test_account_invoice_group_picking_section(self):
-        """Sections are printed in each picking and can hide the prices."""
+        """Section subtotals only include the quantity delivered in each picking,
+        and are the only amount printed when the section hides prices."""
         self.sale.order_line[1].unlink()
         self.sale.action_confirm()
         # Deliver the 2 units in two pickings
@@ -446,7 +447,8 @@ class TestAccountInvoiceGroupPicking(TransactionCase):
         ]
         groups = invoice.lines_grouped_by_picking()
         sections = [g for g in groups if g["line"].display_type == "line_section"]
-        self.assertEqual(len(sections), 2)
+        self.assertEqual([g["picking_subtotal"] for g in sections], [100, 100])
+        self.assertEqual([g["section_subtotal"] for g in sections], [100, 100])
         content = html.document_fromstring(
             self.env["ir.actions.report"]._render_qweb_html(
                 "account.account_invoices", invoice.id

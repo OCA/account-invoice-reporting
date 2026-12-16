@@ -2,6 +2,7 @@
 # Copyright 2018 Tecnativa - David Vidal
 # Copyright 2018-2019 Tecnativa - Pedro M. Baeza
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
+from collections import defaultdict
 from datetime import datetime
 
 from odoo import api, models
@@ -71,16 +72,37 @@ class AccountMove(models.Model):
         Single place defining the shape of a group, so every row exposes the
         same keys no matter which branch built it.
         """
+        price_field = (
+            "price_total"
+            if line.move_id.company_price_include == "tax_included"
+            else "price_subtotal"
+        )
         sections = line | line.parent_id | line.parent_id.parent_id
         return {
             "picking": picking,
             "line": line,
             "quantity": quantity,
+            "amount": line.quantity and line[price_field] * quantity / line.quantity,
             # Like Odoo, sections hiding prices only print their own total
             "hide_prices": line.display_type != "line_section"
             and any(sections.mapped("collapse_prices")),
             **kwargs,
         }
+
+    @api.model
+    def _set_grouped_subtotals(self, groups):
+        """Set the subtotals of each picking and of its sections, that only include
+        the lines printed under that picking."""
+        subtotals = defaultdict(float)
+        for group in groups:
+            line = group["line"]
+            subtotals[group["picking"]] += group["amount"]
+            for section in line.parent_id | line.parent_id.parent_id:
+                subtotals[group["picking"], section] += group["amount"]
+        for group in groups:
+            group["picking_subtotal"] = subtotals[group["picking"]]
+            group["section_subtotal"] = subtotals[group["picking"], group["line"]]
+        return groups
 
     def lines_grouped_by_picking(self):
         """This prepares a data structure for printing the invoice report
@@ -193,4 +215,6 @@ class AccountMove(models.Model):
             self._prepare_grouped_line(key[0], key[1], value)
             for key, value in picking_dict.items()
         ]
-        return no_picking + self._sort_grouped_lines(with_picking + last_section_notes)
+        return self._set_grouped_subtotals(
+            no_picking + self._sort_grouped_lines(with_picking + last_section_notes)
+        )
