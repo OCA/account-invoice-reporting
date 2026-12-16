@@ -9,11 +9,15 @@
                 t-value="bool(list(filter(lambda l: l['picking'], lines_grouped)))"
             />
         </xpath>
+        <!-- Show Odoo section subtotals only when not grouping by picking -->
         <xpath expr="//t[contains(@t-foreach, 'lines')]/t[3]" position="attributes">
-            <attribute name="t-if">False</attribute>
+            <attribute
+                name="t-if"
+            >not o.journal_id.show_group_by_picking_report and current_section and (line_last or lines[line_index+1].display_type == 'line_section')</attribute>
         </xpath>
         <xpath expr="//tbody[hasclass('invoice_tbody')]" position="inside">
             <t t-set="subtotal" t-value="0.0" />
+            <t t-set="last_picking" t-value="None" />
         </xpath>
         <xpath expr="//t[contains(@t-foreach, 'lines')]" position="attributes">
             <attribute name="t-foreach">lines_grouped</attribute>
@@ -31,9 +35,9 @@
                 t-set="next_picking"
                 t-value="[lines_grouped[i + 1]['picking'] for i, x in enumerate(lines_grouped) if x == lines_group and i &lt; len(lines_grouped) - 1] or [False]"
             />
-            <!-- Avoid to show original subtotal -->
-            <t t-set="line_last" t-value="False" />
-            <t t-set="line_index" t-value="0" />
+            <!-- Variables used by Odoo section subtotals -->
+            <t t-set="line_last" t-value="lines_group_last" />
+            <t t-set="line_index" t-value="lines_group_index" />
 
             <t t-if="has_pickings and picking != last_picking">
                 <t t-set="last_picking" t-value="picking" />
@@ -102,6 +106,25 @@
             position="after"
         >
             <tr t-if="has_pickings and picking != next_picking[0]">
+                <td colspan="10" class="text-end">
+                    <strong>Subtotal: </strong>
+                    <strong
+                        t-esc="subtotal"
+                        t-options='{"widget": "monetary", "display_currency": o.currency_id}'
+                    />
+                </td>
+                <t t-set="subtotal" t-value="0.0" />
+            </tr>
+        </xpath>
+        <!-- Append subtotal after notes and sections at the end of the invoice -->
+        <xpath expr="//t[@name='account_invoice_line_accountable']/.." position="after">
+            <t
+                t-set="next_group"
+                t-value="lines_grouped[lines_group_index + 1] if not lines_group_last else {}"
+            />
+            <tr
+                t-if="has_pickings and subtotal and lines_group.get('is_last_section_notes') and not next_group.get('is_last_section_notes')"
+            >
                 <td colspan="10" class="text-end">
                     <strong>Subtotal: </strong>
                     <strong
