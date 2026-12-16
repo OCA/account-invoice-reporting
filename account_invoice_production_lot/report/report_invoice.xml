@@ -1,32 +1,83 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo>
+    <!-- One lot of an invoice line: name and, when asked, its quantity -->
+    <template id="invoice_line_lot">
+        <span name="lot_name" t-out="lot_value['name']" />
+        <t t-if="show_lot_quantity">
+            (<span
+            name="lot_quantity"
+            t-out="lot_value['quantity']"
+            t-options="{'widget': 'float', 'decimal_precision': 'Product Unit of Measure'}"
+        />)
+        </t>
+    </template>
     <template
         id="account_invoice_production_lot_report"
         inherit_id="account.report_invoice_document"
     >
+        <xpath expr="//table[@name='invoice_line_table']" position="before">
+            <t groups="stock.group_production_lot">
+                <t
+                    t-set="lot_column"
+                    t-value="o.company_id.invoice_lot_display == 'column' and o.invoice_line_ids._get_lot_stock_move_lines().lot_id"
+                />
+            </t>
+        </xpath>
+        <xpath expr="//th[@name='th_description']" position="after">
+            <th name="th_lot" t-if="lot_column" class="text-start">
+                <span>Lot</span>
+            </th>
+        </xpath>
         <xpath expr="//span[@t-field='line.name']" position="after">
             <t groups="stock.group_production_lot">
-                <t t-set="lots" t-value="line.lots_grouped_by_quantity().items()" />
-                <t t-if="lots and line.product_id.tracking == 'serial'">
-                     S/N: <span t-esc="', '.join([x[0] for x in lots])" />
-                </t>
+                <!-- picking: set by each row when the report groups the lines by
+                     picking (has_pickings), else it may be one left by a calling
+                     report, as the one printing the invoices of a batch -->
+                <t t-set="lot_picking" t-value="picking if has_pickings else None" />
+                <t
+                    t-set="lot_values"
+                    t-value="not lot_column and line._get_lot_values(picking=lot_picking)"
+                />
             </t>
         </xpath>
         <xpath expr="//td[@name='account_invoice_line_name']" position="inside">
             <div
-                t-if="line.display_type == 'product' and lots and line.product_id.tracking == 'lot'"
+                t-if="line.display_type == 'product' and lot_values"
                 name="account_invoice_line_lot"
                 groups="stock.group_production_lot"
             >
-                <b class="font-italic">Serial numbers</b>
-                <t t-foreach="lots" t-as="lot">
+                <b t-if="line.product_id.tracking == 'lot'" class="font-italic">Lots</b>
+                <b t-else="" class="font-italic">Serial numbers</b>
+                <t t-foreach="lot_values" t-as="lot_value">
                     <div class="row ml-1 mt-1">
                         <div class="col">
-                            <span t-esc="lot[0]" /> (<span t-esc="lot[1]" />)
+                            <t t-call="account_invoice_production_lot.invoice_line_lot">
+                                <t
+                                    t-set="show_lot_quantity"
+                                    t-value="line.product_id.tracking == 'lot'"
+                                />
+                            </t>
                         </div>
                     </div>
                 </t>
             </div>
+        </xpath>
+        <xpath expr="//td[@name='account_invoice_line_name']" position="after">
+            <td name="td_lot" t-if="lot_column">
+                <t
+                    t-foreach="line._get_lot_values(picking=lot_picking)"
+                    t-as="lot_value"
+                >
+                    <div name="invoice_line_lot" class="text-nowrap">
+                        <t t-call="account_invoice_production_lot.invoice_line_lot">
+                            <t
+                                t-set="show_lot_quantity"
+                                t-value="lot_value_size &gt; 1 and line.product_id.tracking == 'lot'"
+                            />
+                        </t>
+                    </div>
+                </t>
+            </td>
         </xpath>
     </template>
 </odoo>

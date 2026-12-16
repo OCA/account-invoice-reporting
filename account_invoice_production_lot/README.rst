@@ -1,7 +1,3 @@
-.. image:: https://odoo-community.org/readme-banner-image
-   :target: https://odoo-community.org/get-involved?utm_source=readme
-   :alt: Odoo Community Association
-
 =======================
 Invoice Production Lots
 =======================
@@ -17,7 +13,7 @@ Invoice Production Lots
 .. |badge1| image:: https://img.shields.io/badge/maturity-Beta-yellow.png
     :target: https://odoo-community.org/page/development-status
     :alt: Beta
-.. |badge2| image:: https://img.shields.io/badge/license-AGPL--3-blue.png
+.. |badge2| image:: https://img.shields.io/badge/licence-AGPL--3-blue.png
     :target: http://www.gnu.org/licenses/agpl-3.0-standalone.html
     :alt: License: AGPL-3
 .. |badge3| image:: https://img.shields.io/badge/github-OCA%2Faccount--invoice--reporting-lightgray.png?logo=github
@@ -64,6 +60,10 @@ Configuration
   tab) and **Invoicing Policy** set to **Delivered quantities** (in the
   General Information tab) **Invoicing Policy** set to **Delivered
   quantities** (in the Sales tab)
+- Go to **Invoicing > Configuration > Settings > Customer Invoices** and
+  choose in **Lots on Invoices** whether the invoice report prints the
+  lots of each line below its description (default) or in a column of
+  their own, which takes less room on invoices with many lines.
 
 Usage
 =====

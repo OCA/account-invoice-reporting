@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Tecnativa - Sergio Teruel
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <block id="invoicing_settings" position="inside">
+                <setting
+                    id="invoice_lot_display"
+                    string="Lots on Invoices"
+                    help="Print the delivered lots of each invoice line below its description or in a column of their own"
+                    groups="stock.group_production_lot"
+                >
+                    <field name="invoice_lot_display" widget="radio" />
+                </setting>
+            </block>
+        </field>
+    </record>
+</odoo>
