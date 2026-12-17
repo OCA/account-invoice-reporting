@@ -28,19 +28,8 @@ msgstr "<span>Lieferung:</span>"
 
 #. module: account_invoice_report_grouped_by_picking
 #: model_terms:ir.ui.view,arch_db:account_invoice_report_grouped_by_picking.report_invoice_document
-msgid ""
-"<strong>\n"
-"                            <span>Without reference</span>\n"
-"                        </strong>"
+msgid "<span>Without reference</span>"
 msgstr ""
-"<strong>\n"
-"                            <span>Ohne Referenz</span>\n"
-"                        </strong>"
-
-#. module: account_invoice_report_grouped_by_picking
-#: model_terms:ir.ui.view,arch_db:account_invoice_report_grouped_by_picking.report_invoice_document
-msgid "<strong>Subtotal: </strong>"
-msgstr "<strong>Zwischensumme: </strong>"
 
 #. module: account_invoice_report_grouped_by_picking
 #: model:ir.model.fields,field_description:account_invoice_report_grouped_by_picking.field_account_journal__display_name
@@ -85,6 +74,18 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:account_invoice_report_grouped_by_picking.view_account_journal_form_inherit_grouped_by_picking
 msgid "Show Grouped by Picking"
 msgstr ""
+
+#~ msgid ""
+#~ "<strong>\n"
+#~ "                            <span>Without reference</span>\n"
+#~ "                        </strong>"
+#~ msgstr ""
+#~ "<strong>\n"
+#~ "                            <span>Ohne Referenz</span>\n"
+#~ "                        </strong>"
+
+#~ msgid "<strong>Subtotal: </strong>"
+#~ msgstr "<strong>Zwischensumme: </strong>"
 
 #~ msgid "Last Modified on"
 #~ msgstr "Zuletzt geändert am"
