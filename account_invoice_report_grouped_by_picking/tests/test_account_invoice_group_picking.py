@@ -5,7 +5,7 @@
 
 from lxml import html
 
-from odoo import fields
+from odoo import Command, fields
 from odoo.tests import Form
 from odoo.tests.common import TransactionCase
 
@@ -24,6 +24,10 @@ class TestAccountInvoiceGroupPicking(TransactionCase):
                 tracking_disable=True,
             )
         )
+        # Don't depend on the configuration of the existing journals
+        cls.env["account.journal"].search(
+            [("type", "=", "sale")]
+        ).show_group_by_picking_report = True
         cls.product = cls.env["product.product"].create(
             {
                 "name": "Product for test",
@@ -419,3 +423,37 @@ class TestAccountInvoiceGroupPicking(TransactionCase):
         ].decode()
         self.assertEqual(tbody.count(self.sale.name), 0)
         self.assertFalse(self.sale.invoice_ids.picking_ids[:1].name in tbody)
+
+    def test_account_invoice_group_picking_section(self):
+        """Section subtotals only include the quantity delivered in each picking,
+        and are the only amount printed when the section hides prices."""
+        self.sale.order_line[1].unlink()
+        self.sale.action_confirm()
+        # Deliver the 2 units in two pickings
+        for _i in range(2):
+            picking = self.sale.picking_ids.filtered(lambda p: p.state != "done")
+            picking.move_ids.write({"quantity": 1, "picked": True})
+            picking._action_done()
+        invoice = self.sale._create_invoices()
+        invoice.invoice_line_ids = [
+            Command.create(
+                {
+                    "display_type": "line_section",
+                    "name": "Section",
+                    "sequence": -1,
+                    "collapse_prices": True,
+                }
+            )
+        ]
+        groups = invoice.lines_grouped_by_picking()
+        sections = [g for g in groups if g["line"].display_type == "line_section"]
+        self.assertEqual([g["picking_subtotal"] for g in sections], [100, 100])
+        self.assertEqual([g["section_subtotal"] for g in sections], [100, 100])
+        content = html.document_fromstring(
+            self.env["ir.actions.report"]._render_qweb_html(
+                "account.account_invoices", invoice.id
+            )[0]
+        )
+        self.assertEqual(len(content.xpath("//td[@name='td_quantity']")), 2)
+        self.assertFalse(content.xpath("//td[@name='td_price_unit']/span"))
+        self.assertFalse(content.xpath("//td[@name='td_subtotal']/span"))

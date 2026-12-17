@@ -3,17 +3,17 @@
     <template id="report_invoice_document" inherit_id="account.report_invoice_document">
         <xpath expr="//t[contains(@t-set, 'o')]" position="after">
             <t t-set="lines_grouped" t-value="o.lines_grouped_by_picking()" />
+            <t
+                t-set="group_by_picking"
+                t-value="o.journal_id.show_group_by_picking_report"
+            />
             <!-- Save if there are pickings in lines_grouped -->
             <t
                 t-set="has_pickings"
                 t-value="bool(list(filter(lambda l: l['picking'], lines_grouped)))"
             />
         </xpath>
-        <xpath expr="//t[contains(@t-foreach, 'lines')]/t[3]" position="attributes">
-            <attribute name="t-if">False</attribute>
-        </xpath>
         <xpath expr="//tbody[hasclass('invoice_tbody')]" position="inside">
-            <t t-set="subtotal" t-value="0.0" />
             <t t-set="last_picking" t-value="None" />
         </xpath>
         <xpath expr="//t[contains(@t-foreach, 'lines')]" position="attributes">
@@ -25,21 +25,14 @@
             <t t-set="l" t-value="lines_group['line']" />
             <t t-set="line" t-value="lines_group['line']" />
             <t t-set="picking" t-value="lines_group['picking']" />
-            <t
-                t-set="next_picking"
-                t-value="[lines_grouped[i + 1]['picking'] for i, x in enumerate(lines_grouped) if x == lines_group and i &lt; len(lines_grouped) - 1] or [False]"
-            />
-            <!-- Avoid to show original subtotal -->
-            <t t-set="line_last" t-value="False" />
-            <t t-set="line_index" t-value="0" />
-
-            <t
-                t-if="o.journal_id.show_group_by_picking_report and has_pickings and picking != last_picking"
-            >
+            <t t-if="group_by_picking and has_pickings and picking != last_picking">
                 <t t-set="last_picking" t-value="picking" />
-                <tr t-if="picking">
-                    <td colspan="10">
-                        <strong>
+                <!-- Like Odoo sections: title and subtotal in the same row -->
+                <tr>
+                    <td
+                        t-att-colspan="3 + bool(display_discount) + bool(display_taxes)"
+                    >
+                        <strong t-if="picking">
                             <span>Order:</span>
                             <span t-field="picking.sale_id.name" />
                             <t t-if="picking.sale_id.client_order_ref">
@@ -54,16 +47,52 @@
                             />
                             <span t-field="picking.name" />
                         </strong>
-                    </td>
-                </tr>
-                <tr t-else="">
-                    <td colspan="10">
-                        <strong>
+                        <strong t-else="">
                             <span>Without reference</span>
                         </strong>
                     </td>
+                    <td name="td_picking_subtotal" class="text-end">
+                        <strong
+                            t-if="picking or lines_group['picking_subtotal']"
+                            class="text-nowrap"
+                            t-out="lines_group['picking_subtotal']"
+                            t-options='{"widget": "monetary", "display_currency": o.currency_id}'
+                        />
+                    </td>
                 </tr>
             </t>
+        </xpath>
+        <!-- When grouping, lines of collapsed sections are printed under their picking -->
+        <xpath expr="//t[@t-set='hide_prices']" position="attributes">
+            <attribute
+                name="t-value"
+            >lines_group['hide_prices'] if group_by_picking else line.collapse_prices</attribute>
+        </xpath>
+        <xpath
+            expr="//t[@t-if='not hide_details and not hide_prices']"
+            position="attributes"
+        >
+            <attribute
+                name="t-if"
+            >group_by_picking or (not hide_details and not hide_prices)</attribute>
+        </xpath>
+        <!-- Like Odoo, sections with hidden prices keep the taxes of their lines -->
+        <xpath expr="//span[@id='line_tax_ids']" position="attributes">
+            <attribute name="t-if" />
+        </xpath>
+        <xpath expr="//td[@name='td_discount']/span" position="attributes">
+            <attribute name="t-if">not hide_prices</attribute>
+        </xpath>
+        <xpath expr="//span[@t-out='section_subtotal']" position="attributes">
+            <attribute name="t-if">not hide_prices</attribute>
+        </xpath>
+        <!-- Section subtotal restricted to the lines of the picking -->
+        <xpath expr="//td[@name='line_name_td']" position="before">
+            <t
+                t-if="group_by_picking"
+                t-set="section_subtotal"
+                t-value="lines_group['section_subtotal']"
+            />
         </xpath>
         <xpath expr="//td/span[@t-field='line.quantity']" position="attributes">
             <attribute name="t-esc">lines_group['quantity']</attribute>
@@ -72,47 +101,29 @@
                 name="t-options"
             >{'widget': 'float', 'decimal_precision': 'Product Unit'}</attribute>
         </xpath>
+        <!-- Amount for the quantity of that picking -->
         <xpath expr="//td/span[@t-field='line.price_subtotal']" position="before">
-            <t t-set="line_subtotal" t-value="l.price_subtotal" />
-            <t t-if="lines_group['quantity'] != l.quantity" id="picking_subtotal">
-                <!-- Compute subtotal for that picking with discounts -->
-                <t
-                    t-set="line_picking_subtotal"
-                    t-value="l.quantity and lines_group['quantity'] * (line_subtotal / l.quantity) or 0.0"
-                />
-                <t
-                    t-set="subtotal"
-                    t-value="(subtotal or 0.0) + line_picking_subtotal"
-                />
-                <span
-                    t-esc="line_picking_subtotal"
-                    t-options='{"widget": "monetary", "display_currency": o.currency_id}'
-                />
-            </t>
-            <t t-else="">
-                <t t-set="subtotal" t-value="(subtotal or 0.0) + line_subtotal" />
-            </t>
+            <span
+                t-if="not hide_prices and lines_group['quantity'] != line.quantity"
+                id="picking_subtotal"
+                class="text-nowrap"
+                t-out="lines_group['amount']"
+                t-options='{"widget": "monetary", "display_currency": o.currency_id}'
+            />
         </xpath>
         <xpath expr="//td/span[@t-field='line.price_subtotal']" position="attributes">
-            <attribute name="t-if">lines_group['quantity'] == l.quantity</attribute>
+            <attribute
+                name="t-if"
+                add="lines_group['quantity'] == line.quantity"
+                separator=" and "
+            />
         </xpath>
-        <!-- Append subtotal row after invoice line row-->
-        <xpath
-            expr="//t[@t-foreach='lines_grouped']//td[hasclass('o_price_total')]"
-            position="after"
-        >
-            <tr
-                t-if="o.journal_id.show_group_by_picking_report and has_pickings and picking != next_picking[0]"
-            >
-                <td colspan="10" class="text-end">
-                    <strong>Subtotal: </strong>
-                    <strong
-                        t-esc="subtotal"
-                        t-options='{"widget": "monetary", "display_currency": o.currency_id}'
-                    />
-                </td>
-                <t t-set="subtotal" t-value="0.0" />
-            </tr>
+        <xpath expr="//td/span[@t-field='line.price_total']" position="attributes">
+            <attribute
+                name="t-if"
+                add="lines_group['quantity'] == line.quantity"
+                separator=" and "
+            />
         </xpath>
     </template>
 </odoo>
