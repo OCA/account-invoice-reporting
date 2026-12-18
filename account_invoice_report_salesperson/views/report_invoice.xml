@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div
+                t-if="o.invoice_user_id"
+                class="col-auto col-3 mw-100 mb-2"
+                name="salesperson"
+            >
+                <strong>Salesperson:</strong>
+                <p class="m-0" t-field="o.invoice_user_id.name" />
+                <p t-if="o.invoice_user_id.phone" class="m-0 small text-muted">
+                    <i class="oi oi-filled mr-1" data-icon="phone" aria-hidden="true" />
+                    <span t-out="o.invoice_user_id.phone" />
+                </p>
+            </div>
+        </xpath>
+    </template>
+</odoo>
