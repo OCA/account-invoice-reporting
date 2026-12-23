@@ -5,7 +5,7 @@
         <field name="model">account.move</field>
         <field name="arch" type="xml">
             <xpath
-                expr="//field[@name='invoice_line_ids']//field[@name='product_id']"
+                expr="//field[@name='invoice_line_ids']/list/column[@name='product_and_description']"
                 position="before"
             >
                 <field name="position_formatted" string="Pos" optional="hide" />
