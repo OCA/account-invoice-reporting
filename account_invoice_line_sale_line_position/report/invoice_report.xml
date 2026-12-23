@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//table/thead/tr/th[@name='th_description']" position="before">
+            <th t-if="o.has_order_position" class="text-left">Pos</th>
+        </xpath>
+        <xpath
+            expr="//table/tbody[hasclass('invoice_tbody')]//td[@name='account_invoice_line_name']"
+            position="before"
+        >
+            <td t-if="o.has_order_position">
+                <span t-field="line.position_formatted" />
+            </td>
+        </xpath>
+        <!-- The section name also spans the position column -->
+        <xpath expr="//td[@name='line_name_td']" position="attributes">
+            <attribute
+                name="t-att-colspan"
+            >line_colspan + (1 if o.has_order_position else 0)</attribute>
+        </xpath>
+        <xpath
+            expr="//td[@name='line_name_td']/following-sibling::td[1]"
+            position="attributes"
+        >
+            <attribute name="colspan" />
+            <attribute name="t-att-colspan">3 if o.has_order_position else 2</attribute>
+        </xpath>
+        <!-- Lines of sections printed without prices or without details -->
+        <xpath
+            expr="//td[@name='account_invoice_line_name_grouped_desktop']"
+            position="before"
+        >
+            <t
+                t-set="has_position_cell"
+                t-value="o.has_order_position and grouped_line['display_type'] == 'product'"
+            />
+            <t
+                t-set="position_colspan"
+                t-value="1 if o.has_order_position and not has_position_cell else 0"
+            />
+            <td t-if="has_position_cell" name="td_position_grouped">
+                <span t-out="grouped_line.get('position_formatted')" />
+            </td>
+        </xpath>
+        <xpath
+            expr="//td[@name='account_invoice_line_name_grouped_desktop']"
+            position="attributes"
+        >
+            <attribute name="t-att-colspan">line_colspan + position_colspan</attribute>
+        </xpath>
+        <xpath
+            expr="//td[@name='account_invoice_line_name_grouped']"
+            position="attributes"
+        >
+            <attribute
+                name="t-att-colspan"
+            >(2 if grouped_line['display_type'] != 'product' else 1) + position_colspan</attribute>
+        </xpath>
+    </template>
+</odoo>
