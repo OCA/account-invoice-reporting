@@ -32,3 +32,9 @@ class AccountMoveLine(models.Model):
                 val for val in record.sale_line_ids.mapped("position_formatted") if val
             ]
             record.position_formatted = "/".join(values)
+
+    def _get_aml_vals(self, hide_taxes):
+        # Used by the invoice report for the lines of sections without prices
+        vals = super()._get_aml_vals(hide_taxes)
+        vals["position_formatted"] = self.position_formatted
+        return vals
