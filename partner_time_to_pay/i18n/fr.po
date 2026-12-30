@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: Odoo Server 10.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2017-06-30 23:33+0000\n"
-"PO-Revision-Date: 2026-12-28 12:21+0000\n"
+"PO-Revision-Date: 2026-12-30 11:21+0000\n"
 "Last-Translator: Vincent Seydoux <vincent.seydoux@braintec.com>\n"
 "Language-Team: French (https://www.transifex.com/oca/teams/23907/fr/)\n"
 "Language: fr\n"
@@ -23,7 +23,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:partner_time_to_pay.field_res_partner__d2p_ly
 #: model:ir.model.fields,field_description:partner_time_to_pay.field_res_users__d2p_ly
 msgid "AVG Days to Payable (LY)"
-msgstr "Délai moyen de paiement fournisseurs (N-1)"
+msgstr "Date de paiement"
 
 #. module: partner_time_to_pay
 #: model:ir.model.fields,field_description:partner_time_to_pay.field_res_partner__d2p_ytd
